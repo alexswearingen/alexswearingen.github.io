@@ -12,20 +12,20 @@
    "q": 27
   },
   {
-   "shot": "slopcop-blog",
-   "caption": "The blog theme"
-  },
-  {
    "shot": "slopcop-rank",
-   "caption": "Power Ranking"
+   "caption": "Power Ranking LLM leaderboard"
   },
   {
-   "shot": "slopcop-docs",
-   "caption": "The docs site"
+   "shot": "guytown-control",
+   "caption": "Guytown: multi-agent mission control"
   },
   {
-   "shot": "slopcop-pricing",
-   "caption": "The pricing page"
+   "shot": "guytown-pipeline",
+   "caption": "Guytown: visual DAG pipeline builder"
+  },
+  {
+   "shot": "guytown-agent",
+   "caption": "Guytown: live agent & context inspector"
   }
  ],
  "revojam": [
@@ -65,6 +65,10 @@
  ],
  "side": [
   {
+   "shot": "guytown-3d",
+   "caption": "Guytown 3D: Cube3D + Blender MCP pipeline"
+  },
+  {
    "shot": "minecraft-demo",
    "caption": "Twitch Plays Minecraft",
    "clip": "minecraft-demo"
@@ -84,10 +88,6 @@
    "shot": "watch-blackjack",
    "caption": "squirtle.tv: blackjack",
    "clip": "watch-blackjack"
-  },
-  {
-   "shot": "atrium-three",
-   "caption": "Atrium Graphics logos"
   }
  ],
  "sheet": [

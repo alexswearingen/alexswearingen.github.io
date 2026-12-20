@@ -16,7 +16,9 @@ const SITE = ctx.window.SITE;
 // tools/screens.json: per disk, the captures its screens show ({ shot, caption }); "sheet" is the start screen's contact
 // sheet: four captures, each a way to its disk and to that screen of it ([disk, shot, caption]).
 const SCREENS = JSON.parse(read("tools/screens.json"));
-const made = new Set(readdirSync(join(here, "art/screens")).map(f => f.replace(/-[gt]\d+@\dx\.webp$/, "")));   // the captures there are pictures of
+const images = new Set(readdirSync(join(here, "art/screens")));
+const made = new Set([...images].map(f => f.replace(/-[gt]\d+@\dx\.webp$/, "")));   // the captures there are pictures of
+const fullSize = shot => images.has(shot + "-full.webp") ? "full" : "g640@2x";
 const have = shot => made.has(shot);
 const shotsOf = id => (SCREENS[id] ?? []).filter(x => have(x.shot) || console.warn(`no capture ${x.shot}: left out`));
 const steps = JSON.parse(read("tools/steps.json"));
@@ -60,6 +62,7 @@ for (const st of steps) {
     "--slot-x": `${m.slot[0]}px`, "--slot-y": `${((m.slot[1] + m.slot[3]) / 2).toFixed(2)}px`, "--slot-w": `${(m.slot[2] - m.slot[0]).toFixed(2)}px`, "--slot-h": `${(m.slot[3] - m.slot[1]).toFixed(2)}px`,
     "--disk-w": `${d.w}px`, "--disk-h": `${d.h}px`, "--disk-pad": `${d.pad}px`,
     "--view-w": `${v.w}px`, "--view-h": `${v.h}px`, "--bar": `${v.bar}px`, "--shot-x": `${v.shot[0]}px`, "--shot-y": `${v.shot[1]}px`,
+    "--shot-scales": st.scales.join(" "),
     "--thumb-w": `${v.thumb[0]}px`, "--thumb-h": `${v.thumb[1]}px`, "--thumb-gap": `${v.thumb_gap}px`, "--thumb-cap": `${v.thumb_cap}px`, "--thumb-pad": `${v.thumb_pad}px`,
     "--pc-img": img(`pc-${st.pc}`, st.scales), "--glass-img": img(`glass-${st.pc}`, st.scales), "--lamp-img": img(`lamp-${st.pc}`, st.scales),
     ...Object.fromEntries(["slate", "putty", "sky"].map(k => [`--disk-${k}`, img(`disk-${k}-${st.disk}`, st.scales)])),
@@ -74,14 +77,16 @@ const squeeze = t => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s*\n\s*/g, "\n
 const inlineCss = squeeze(css) + "\n" + squeeze(read("site.css"));
 
 // ---------------------------------------------------------------- pieces
-const links = cls => P.links.map((l, i) =>
-  `<a${i === 0 ? ' class="primary"' : ""} href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' rel="noopener"' : ""}>${esc(l.label)}</a>`).join("");
+const links = () => P.links.map(l => {
+  const pdf = l.id === "resume" ? ` class="primary" type="application/pdf" target="_blank" rel="noopener" aria-label="${esc(l.label)} (PDF, opens in a new tab)"` : "";
+  return `<a href="${esc(l.href)}"${pdf}>${esc(l.label)}</a>`;
+}).join("");
 
 // a long label keeps its first word where the label is narrow (the rest stays for screen readers)
-const twoLine = t => t.includes(" / ") || (t.length > 14 && t.includes(" "));
+const twoLine = t => t.includes(" / ") || (t.length > 11 && t.includes(" "));
 const name = t => t.includes(" / ") ? `${esc(t.split(" / ")[0])}<span class="l2"> /<br>${esc(t.split(" / ")[1])}</span>`
-  : t.length > 14 && t.includes(" ") ? `${esc(t.slice(0, t.indexOf(" ")))}<span class="l2"> <br class="brk">${esc(t.slice(t.indexOf(" ") + 1))}</span>`   // two lines, or one where the label is wide enough
-  : t.length > 11 && t.includes(" ") ? esc(t).replace(" ", ' <br class="nl">') : esc(t);
+  : twoLine(t) ? `${esc(t.slice(0, t.indexOf(" ")))}<span class="l2"> <br class="brk">${esc(t.slice(t.indexOf(" ") + 1))}</span>`   // two lines, or one where the label is wide enough
+  : esc(t);
 
 const figureRows = figs => figs.map(f => `<div><dt>${esc(f.value)}</dt><dd>${run(f.label)}</dd></div>`).join("");
 
@@ -96,7 +101,7 @@ function screensFor(disk) {
     return out;
   }
   // a screen with a clip: the capture is the clip's first frame, and site.js lays the clip over it when the screen shows
-  const out = shotsOf(disk.id).map(x => `<figure class="screen shot" data-shot="${esc(x.shot)}"${x.clip ? ` data-clip="${esc(x.clip)}" data-sizes="${(x.sizes ?? [512, 896]).join(" ")}"` : ""} data-caption="${esc(x.caption)}"><img alt="${esc(x.caption)}" decoding="async" draggable="false">${x.clip ? '<video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video>' : ""}</figure>`);
+  const out = shotsOf(disk.id).map(x => `<figure class="screen shot" data-shot="${esc(x.shot)}" data-full="art/screens/${esc(x.shot)}-${fullSize(x.shot)}.webp"${x.clip ? ` data-clip="${esc(x.clip)}" data-sizes="${JSON.stringify(x.sizes ?? [512, 896])}"` : ""} data-caption="${esc(x.caption)}"><img alt="${esc(x.caption)}" decoding="async" draggable="false">${x.clip ? '<video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video>' : ""}</figure>`);
   if (!out.length) out.push(typeScreen(disk));
   return out;
 }
@@ -122,6 +127,8 @@ function heading(t) {
 const kv = p => { const i = p.indexOf(": "); return [p.slice(0, i), p.slice(i + 2)]; };   // "Key: words"
 const row = (k, v, cls = "") => `<div class="row${cls}" data-u><dt class="k">${esc(k)}</dt><dd class="v">${v}</dd></div>`;
 const rows = {
+  highlights: disk => `<ul class="rows highlights" data-u>${disk.highlights.map(h =>
+    `<li><a href="#${h.id}"><strong>${esc(h.value).replace(/(\d)s$/, '$1<span class="unit">s</span>')}</strong><span>${run(h.label)}</span><b>${esc(h.project)}</b></a></li>`).join("")}</ul>`,
   skills: disk => `<dl class="rows skills">${disk.points.map(p => { const [k, v] = kv(p); return row(k, run(v)); }).join("")}</dl>`,
   // a disk's row: its title, its post (up to any colon or bracket: the rest is in its chapter), the years on its label
   jobs: () => `<ol class="rows jobs">${SITE.disks.filter(d => d.kind !== "intro").map(d => `<li data-u><a class="row" href="#${d.id}"><b class="k">${esc(d.title)}</b><span class="v">${esc(d.role.split(/[:(]/)[0].trim())}</span><time class="t">${esc(d.sub.split(" · ").pop())}</time></a></li>`).join("")}</ol>`,
@@ -134,7 +141,7 @@ const rows = {
     disk.stack ? row("Stack", esc(disk.stack.join(", "))) : "",
   ].join("")}</dl>`,
   // its figures, each keyed by its number. A disk whose screen is its figures does not say them twice.
-  nums: disk => disk.figures.length && shotsOf(disk.id).length ? `<dl class="rows nums">${disk.figures.map(f => row(f.value, run(f.label))).join("")}</dl>` : "",
+  nums: disk => disk.figures.length ? `<dl class="rows nums${shotsOf(disk.id).length ? "" : " fallback"}">${disk.figures.map(f => row(f.value, run(f.label))).join("")}</dl>` : "",
 };
 
 // the way back to the start disk, above a chapter's title. The start panel has none to offer, and keeps its room
@@ -144,26 +151,40 @@ function chapter(disk, n) {
   const arrow = d => `<svg viewBox="0 0 8 10" aria-hidden="true"><path d="${d}"/></svg>`;
   const folio = `<p class="folio" hidden><button type="button" class="pg-prev" aria-label="Previous page">${arrow("M7 0v10L1 5z")}</button><span class="pg-count" aria-live="polite"></span><button type="button" class="pg-next" aria-label="Next page">${arrow("M1 0v10l6-5z")}</button></p>`;
   const intro = disk.kind === "intro";
-  return `<article class="chapter${intro ? " intro" : ""}" id="m-${disk.id}" data-for="${disk.id}"${n ? ` style="--n:${n}"` : ""}>
+  return `<article class="chapter${intro ? " intro" : ""}" id="${disk.id}"${n ? ` style="--n:${n}"` : ""}>
 <header>
 ${intro ? `<span class="back is-none" aria-hidden="true">${backMark}</span>` : `<a class="back" href="#${SITE.disks[0].id}">${backMark}</a>`}
 ${heading(disk.title)}
+${disk.notes ? `<button class="read-notes" type="button" aria-haspopup="dialog" aria-controls="notes-${disk.id}">${esc(SITE.notesLabel)} <span aria-hidden="true">↗</span></button>` : ""}
 </header>
 <div class="body">
-${intro ? rows.skills(disk) : rows.facts(disk)}
+${intro ? rows.highlights(disk) + rows.skills(disk) : rows.facts(disk)}
 ${intro ? rows.jobs() : rows.nums(disk)}
 </div>
 ${folio}
 </article>`;
 }
 
-const diskButton = (disk, i) => {
+const closeButton = '<button type="button" class="close" aria-label="Close">Close <span aria-hidden="true">×</span></button>';
+function notes(d) {
+  return `<dialog class="notes" id="notes-${d.id}" role="dialog" aria-modal="true" aria-labelledby="title-${d.id}">
+<header><span>Technical notes</span>${closeButton}</header>
+<div class="paper">
+<h2 id="title-${d.id}">${esc(d.title)}</h2>
+${d.notes.map(([title, text]) => `<section><h3>${esc(title)}</h3><p>${run(text)}</p></section>`).join("\n")}
+</div>
+</dialog>`;
+}
+const expandIcon = '<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4"/></svg>';
+const expand = `<button type="button" class="expand" aria-haspopup="dialog" aria-label="Expand screenshot" hidden>${expandIcon}</button>`;
+const arrows = (cls, name) => `<button type="button" class="${cls}" aria-label="${name} screen"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="${name === "Next" ? "M5 2l6 6-6 6" : "M11 2L5 8l6 6"}"/></svg></button>`;
+const diskLink = disk => {
   const [shell, stripe] = LOOK[disk.id];
   const parts = disk.sub.split(" · ");
   const short = disk.kind === "intro" ? "" : parts[parts.length - 1];
-  return `<button class="disk" type="button" data-disk="${disk.id}" data-shell="${shell}" data-stripe="${stripe}"${twoLine(disk.label) ? ' data-lines="2"' : ""} aria-pressed="${i === 0}">
+  return `<a class="disk" href="#${disk.id}" aria-label="${esc(disk.kind === "intro" ? disk.label : disk.title)}" data-disk="${disk.id}" data-shell="${shell}" data-stripe="${stripe}"${twoLine(disk.label) ? ' data-lines="2"' : ""}>
 <span class="disk-fly"><span class="disk-body"><span class="label"><span class="label-name">${name(disk.label)}</span><span class="label-sub">${esc(disk.kind === "intro" ? disk.sub : disk.sub.replace(" · ", ", "))}</span><span class="label-short">${esc(short)}</span><span class="label-lines"></span></span></span><span class="disk-rim"></span><span class="disk-shade"><span class="disk-dip"></span></span></span>
-</button>`;
+</a>`;
 };
 
 const ids = SITE.disks.map(d => d.id);
@@ -179,10 +200,10 @@ const stateCss = [
     const d = x === 0 ? `html:not([data-disk])` : null, dsel = `html[data-disk="${id}"]`;
     const both = (a, b, rest) => [a, b].filter(Boolean).map(p => `${p} ${rest}`).join(",");
     return (x > 0 ? `${sel} .disk:nth-child(1){${place(x - 1)}}` : "") +
-      `${sel} #m-${id}{display:flex}${dsel} .screens[data-for="${id}"]{display:block}` +
+      `${sel} .chapter[data-for="${id}"]{display:flex}${dsel} .screens[data-for="${id}"]{display:block}` +
       `${both(d, dsel, ".edge")}{--shell-c:${INKS[LOOK[id][0]]};--stripe-c:${STRIPE[LOOK[id][1]]}}` +
-      `${both(w, sel, `.disk[data-disk="${id}"]:not(.is-flying) .disk-fly`)}{opacity:0}` +
-      `${both(w, sel, `.disk[data-disk="${id}"]:not(.is-flying)`)}{pointer-events:none}`;
+      `@media (min-width:736px) and (min-height:320px){${both(w, sel, `.disk[data-disk="${id}"]:not(.is-flying) .disk-fly`)}{opacity:0}` +
+      `${both(w, sel, `.disk[data-disk="${id}"]:not(.is-flying)`)}{pointer-events:none}}`;
   }),
 ].join("\n");
 
@@ -196,18 +217,37 @@ const preloads = steps.map((st, i) => {
   return `<link rel="preload" as="image" fetchpriority="high" imagesrcset="${set}" href="art/pc-${st.pc}@${st.scales[0]}x.webp" media="${media}">`;
 });
 
+const title = esc(P.name + " — " + SITE.disks[0].role);
+const preview = "https://alexswearingen.com/art/og-preview.png";
+const alt = esc(P.name + " on a vintage computer monitor. " + P.line);
 let n = 0;
 const html = `<!doctype html>
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(P.name)}: ${esc(SITE.disks[0].role.toLowerCase())}</title>
+<title>${title}</title>
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://alexswearingen.com/">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${esc(P.line)}">
+<meta property="og:image" content="${preview}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${alt}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${esc(P.line)}">
+<meta name="twitter:image" content="${preview}">
+<meta name="twitter:image:alt" content="${alt}">
 <meta name="description" content="${esc(P.line)}">
 <meta name="theme-color" content="#4f9be5">
-<link rel="icon" href="favicon/favicon.ico" sizes="any">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon/favicon-32x32.png">
-<link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png"><script>(function(d){var h=location.hash.slice(1);d.className="js";d.dataset.disk=d.dataset.wanted=${JSON.stringify(ids)}.indexOf(h)>0?h:"start"})(document.documentElement)</script>
+<link rel="apple-touch-icon" sizes="180x180" href="favicon/apple-touch-icon.png">
+<link rel="manifest" href="favicon/site.webmanifest">
+<meta name="msapplication-config" content="favicon/browserconfig.xml">
+<script src="site.min.js" defer></script>
 <link rel="preload" as="font" type="font/woff2" href="fonts/tanker.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/apfel-regular.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/apfel-fett.woff2" crossorigin>
@@ -222,20 +262,23 @@ ${stateCss}
 <main class="box">
 <header class="id">
 <h1>${esc(P.name)}</h1>
-<p class="line">${esc(P.line)}</p>
+<p class="line">${run(P.line)}</p>
 <nav class="links" aria-label="Contact">${links()}</nav>
 </header>
 <div class="stage">
+<div class="flight-layer" aria-hidden="true" inert></div>
+<div class="rack">
 <nav class="disks" aria-label="Disks">
-${SITE.disks.map(diskButton).join("\n")}
+${SITE.disks.map(diskLink).join("\n")}
 </nav>
+</div>
 <div class="pc">
 <div class="tube">
 <div class="view">
 ${SITE.disks.map(d => `<div class="screens" data-for="${d.id}">\n${screensFor(d).map((s, i) => i === 0 ? s.replace('class="screen', 'class="screen is-on') : s).join("\n")}\n</div>`).join("\n")}
 <div class="sweep"></div>
 <div class="shade"></div>
-<div class="bar"><span class="cap">${esc(SITE.disks[0].label)}</span><span class="pager" hidden><button type="button" class="prev" aria-label="Previous screen"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M7 0v10L1 5z"/></svg></button><span class="count" aria-live="polite"></span><button type="button" class="next" aria-label="Next screen"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M1 0v10l6-5z"/></svg></button></span></div>
+<div class="bar"><span class="cap">${esc(SITE.disks[0].label)}</span><span class="pager" hidden><button type="button" class="prev" aria-label="Previous screen"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M7 0v10L1 5z"/></svg></button><span class="count" aria-live="polite"></span><button type="button" class="next" aria-label="Next screen"><svg viewBox="0 0 8 10" aria-hidden="true"><path d="M1 0v10l6-5z"/></svg></button></span>${expand}</div>
 </div>
 <div class="crt"></div>
 <p class="nosignal" aria-hidden="true">No signal</p>
@@ -250,13 +293,22 @@ ${SITE.disks.map(d => `<div class="screens" data-for="${d.id}">\n${screensFor(d)
 <button type="button" class="power power-box" aria-label="Computer power" aria-pressed="true"></button>
 <button type="button" class="eject" aria-label="Eject the disk: back to ${esc(SITE.disks[0].label)}"></button>
 </div>
+<div class="mobile-controls" hidden>
+${arrows("mobile-prev", "Previous")}<span class="mobile-count"></span>${arrows("mobile-next", "Next")}
+<button type="button" class="mobile-expand" aria-haspopup="dialog">${expandIcon} Expand</button>
+<button type="button" class="previews">Project previews</button>
+</div>
 </div>
 <section class="manual" aria-label="User's guide">
 ${SITE.disks.map(d => chapter(d, d.kind === "intro" ? 0 : ++n)).join("\n")}
 </section>
 </main>
-<i class="tint tint-top" aria-hidden="true"></i><i class="tint tint-foot" aria-hidden="true"></i>
-<script src="site.min.js" defer></script>
+${SITE.disks.filter(d => d.notes).map(notes).join("\n")}
+<dialog class="lightbox" role="dialog" aria-modal="true" aria-label="Project screenshots">
+<header><span class="gallery-title"></span><button type="button" class="zoom">Zoom in</button>${closeButton}</header>
+<div class="media"></div>
+<footer>${arrows("gallery-prev", "Previous")}<div aria-live="polite"><span class="gallery-caption"></span><span class="gallery-count"></span></div>${arrows("gallery-next", "Next")}</footer>
+</dialog>
 </body>
 </html>
 `;

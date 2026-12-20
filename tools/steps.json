@@ -26,8 +26,7 @@
    "--v1": "46px",
    "--v2": "52px",
    "--sub": "none",
-   "--short": "none",
-   "--nl": "inline"
+   "--short": "none"
   }
  },
  {
@@ -39,7 +38,7 @@
    2,
    3
   ],
-  "media": "(min-width: 412px) and (min-height: 660px)",
+  "media": "(min-width: 360px) and (min-height: 660px)",
   "vars": {
    "--fs": "14.5px",
    "--h1": "27px",
@@ -69,7 +68,7 @@
    2,
    3
   ],
-  "media": "(min-width: 480px) and (min-height: 720px)",
+  "media": "(min-width: 440px) and (min-height: 720px)",
   "vars": {
    "--fs": "14.5px",
    "--h1": "29px",
@@ -114,6 +113,37 @@
    "--v2": "82px",
    "--sub": "none",
    "--short": "block"
+  }
+ },
+ {
+  "id": "t270",
+  "layout": "t",
+  "pc": 270,
+  "disk": 86,
+  "scales": [
+   2,
+   3
+  ],
+  "media": "(min-width: 736px) and (min-height: 320px)",
+  "vars": {
+   "--fs": "13px",
+   "--h1": "27px",
+   "--line": "13.5px",
+   "--link": "14px",
+   "--label": "12px",
+   "--label-sub": "12px",
+   "--m-side": "16px",
+   "--h2": "20px",
+   "--p-top": "10px",
+   "--p-gap": "4px",
+   "--p-chap": ".7em",
+   "--link-h": "32px",
+   "--hide": "19px",
+   "--v1": "46px",
+   "--v2": "52px",
+   "--sub": "none",
+   "--short": "none",
+   "--gap": "14px"
   }
  },
  {

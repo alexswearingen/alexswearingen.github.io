@@ -9,17 +9,28 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const pc = $(".pc"), tube = $(".tube"), view = $(".view"), cap = $(".cap"), pager = $(".pager"), count = $(".count");
   // phase: rest (in the stack), to (on its way to the slot), push (going in), in (read), pop (coming out), back (on its way home)
-  const disks = $$(".disk").map(el => ({ el, id: el.dataset.disk, fly: $(".disk-fly", el), rim: $(".disk-rim", el), dip: $(".disk-dip", el), phase: "rest", anim: null }));
+  const diskParts = (el, id) => ({ el, id, fly: $(".disk-fly", el), rim: $(".disk-rim", el), dip: $(".disk-dip", el), phase: "rest", anim: null });
+  const disks = $$(".disk").map(el => diskParts(el, el.dataset.disk));
   const byId = Object.fromEntries(disks.map(d => [d.id, d]));
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const wide = matchMedia("(min-width: 1160px) and (min-height: 660px)");     // disks beside the machine, whole
-  const phone = matchMedia("(max-width: 735.98px), (max-height: 547.98px)");  // the page scrolls: the rack and the guide lie under the machine
-  const touch = matchMedia("(hover: none)");                                  // a screen that is touched: no pointer to aim with
+  const phone = matchMedia("(max-width: 735.98px), (max-height: 319.98px)");  // the disk strip and guide scroll with the page
+  const lightbox = $(".lightbox"), media = $(".media"), rack = $(".disks");
+  const modalOpen = () => !!$("dialog[open]");
   // ms. A pick: the old disk pops out and goes back while the new one lifts, crosses and is pushed in; then the tube lights.
   const T = { off: 150, pop: 130, back: 330, lift: 120, cross: 270, push: 190, on: 300 };
   const TILT = 78;                           // degrees: how far back the disk lies as it meets the slot
 
-  let wanted = root.dataset.wanted || "start";
+  // Until this script loads the disks are ordinary links to chapters. Once enhanced, a deep link
+  // selects a disk without scrolling past the machine on a phone.
+  for (const el of $$(".chapter")) {
+    el.dataset.for = el.id;
+    el.removeAttribute("id");
+  }
+  let wanted = disks.find(d => d.id === location.hash.slice(1))?.id ?? disks[0].id;
+  root.dataset.disk = root.dataset.wanted = wanted;
+  root.className = "js";
+  if (phone.matches && location.hash === `#${wanted}`) scrollTo(0, 0);   // Firefox can scroll to the static chapter before this script runs
   let monOn = true, boxOn = true;            // the two power buttons: the monitor's and the computer's
   const dark = () => !(monOn && boxOn);      // either one off and there is no picture
   let run = 0;                               // every pick is a run; a newer pick abandons the older one's timers
@@ -31,13 +42,13 @@
 
   /* ---------------------------------------------------------------- the tube */
   const group = id => $(`.screens[data-for="${id}"]`);
-  const density = () => {                    // the pixel densities the pictures were printed at for this layout
-    const have = innerWidth < 736 ? [2, 3] : [1, 2], dpr = devicePixelRatio || 1;
-    return dpr > have[0] + 0.01 ? have[1] : have[0];
-  };
   function fetchShots(id) {                  // start loading a disk's captures (on hover, focus or pick)
+    // Each machine size has its own set of images. Both height and width determine which one is in use.
+    const style = getComputedStyle(root), width = parseFloat(style.getPropertyValue("--glass-w"));
+    const scales = style.getPropertyValue("--shot-scales").trim().split(" ").map(Number);
+    const density = scales.find(s => s >= devicePixelRatio) ?? scales.at(-1);
     for (const fig of $$(".shot", group(id))) {
-      const img = $("img", fig), url = `art/screens/${fig.dataset.shot}-g${css("--glass-w")}@${density()}x.webp`;
+      const img = $("img", fig), url = `art/screens/${fig.dataset.shot}-g${width}@${density}x.webp`;
       if (img.getAttribute("src") !== url) img.src = url;
     }
   }
@@ -47,7 +58,7 @@
   const clips = (() => {
     const lean = () => still.matches || !!navigator.connection?.saveData;
     const url = fig => {                     // the narrowest file that is not visibly short of the glass's own pixels
-      const need = css("--glass-w") * Math.min(2, devicePixelRatio || 1) * 0.9, sizes = fig.dataset.sizes.split(" ").map(Number);
+      const need = css("--glass-w") * Math.min(2, devicePixelRatio || 1) * 0.9, sizes = JSON.parse(fig.dataset.sizes);
       return `art/clips/${fig.dataset.clip}-${sizes.find(w => w >= need) ?? sizes.at(-1)}.mp4`;
     };
     function load(fig) {
@@ -62,7 +73,7 @@
       v.addEventListener("error", () => v.parentNode.classList.remove("is-live"));
     }
     function sync() {                        // play the lit screen's clip; stop and rewind every other
-      const lit = !tube.classList.contains("is-blank") && !tube.classList.contains("is-off") && !document.hidden;
+      const lit = !modalOpen() && !tube.classList.contains("is-blank") && !tube.classList.contains("is-off") && !document.hidden;
       for (const fig of $$(".shot[data-clip]")) {
         const v = $("video", fig), on = lit && !lean() && fig.classList.contains("is-on") && fig.parentNode.dataset.for === root.dataset.disk;
         if (on) { load(fig); if (v.paused) v.play().catch(() => {}); }
@@ -100,45 +111,141 @@
     view.classList.toggle("is-bare", screens[i].classList.contains("face"));   // the figure has the whole glass: no status line under it
     pager.hidden = screens.length < 2;
     count.textContent = `${i + 1}/${screens.length}`;
-    const roll = screens.length > 1 && id !== disks[0].id && (phone.matches || touch.matches) && !still.matches;
-    view.classList.toggle("is-auto", roll);
-    count.setAttribute("aria-live", roll ? "off" : "polite");    // a count that changes by itself is not read out each time
+    const shot = !!screens[i].dataset.shot;
+    view.classList.toggle("has-shot", shot);
+    $(".expand").hidden = !shot;
+    $(".mobile-controls").hidden = !shot && id !== "start";
+    $(".mobile-expand").hidden = !shot;
+    $(".previews").hidden = id !== "start";
+    $(".previews").textContent = i ? "Back to portrait" : "Project previews";
+    for (const ctl of $$(".mobile-prev, .mobile-next, .mobile-count")) ctl.hidden = pager.hidden || !shot;
+    $(".mobile-count").textContent = count.textContent;
     face.sync();
     clips.sync();
-    dwell(roll ? screens[i] : null);
-  }
-  /* On a phone, and on any screen that is touched, a disk's screens go by on their own: a still for a few seconds, a
-     clip for its length, and round again. (The buttons are too small to aim a finger at; a touch on the picture, or a
-     finger drawn across it, still steps it.) Not for a reader who asked for less motion: the buttons stay. */
-  let dwelling = 0;
-  function dwell(s) {
-    clearTimeout(dwelling);
-    view.classList.remove("is-dwell");
-    if (!s) return;
-    const v = $("video", s), len = v && v.duration * 1000;
-    const ms = len && isFinite(len) ? Math.min(14000, Math.max(4500, len)) : v ? 8000 : 4500;
-    view.style.setProperty("--dwell", `${ms}ms`);
-    void view.offsetWidth;
-    view.classList.add("is-dwell");
-    dwelling = setTimeout(() => {
-      const lit = !tube.classList.contains("is-blank") && !tube.classList.contains("is-off") && !document.hidden;
-      if (lit) step(1); else dwell(s);       // dark, or not looked at: it waits
-    }, ms);
   }
   function step(by) {
     const id = root.dataset.disk;
     if ($$(".screen", group(id)).length < 2 || tube.classList.contains("is-blank") || tube.classList.contains("is-off")) return;
     show(id, (at[id] ?? 0) + by, by);
   }
-  $(".prev").addEventListener("click", () => step(-1));
-  $(".next").addEventListener("click", () => step(1));
-  let sx = 0, sy = 0, swiped = 0;             // a finger drawn across the picture steps it, either way
-  view.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  view.addEventListener("touchend", e => {
-    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.4) { swiped = performance.now(); step(dx < 0 ? 1 : -1); }
-  }, { passive: true });
-  view.addEventListener("click", e => { if (performance.now() - swiped > 500 && e.target.closest(".shot, .face")) step(1); });
+  for (const b of $$(".prev, .mobile-prev")) b.addEventListener("click", () => step(-1));
+  for (const b of $$(".next, .mobile-next, .previews")) b.addEventListener("click", () => step(1));
+
+  // Leave vertical pans and pinch zoom to the browser. Suppress only the click following a drag.
+  function swipe(el, move) {
+    let start, dragged = false;
+    el.addEventListener("touchstart", e => {
+      start = e.touches.length === 1 && !el.classList.contains("zoomed") && !e.target.closest("video") ? e.touches[0] : null;
+      dragged = false;
+    }, { passive: true });
+    el.addEventListener("touchend", e => {
+      if (!start || e.touches.length) return;
+      const dx = e.changedTouches[0].clientX - start.clientX, dy = e.changedTouches[0].clientY - start.clientY;
+      if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        dragged = true;
+        move(dx < 0 ? 1 : -1);
+      }
+      start = null;
+    }, { passive: true });
+    el.addEventListener("click", e => {
+      if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); dragged = false; }
+    }, true);
+  }
+  swipe(view, step);
+  const portrait = $(".face");
+  portrait.setAttribute("role", "button");
+  portrait.setAttribute("aria-label", "Show project previews");
+  portrait.tabIndex = 0;
+  portrait.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(1); }
+  });
+  view.addEventListener("click", e => {
+    if (e.target.closest(".face")) step(1);
+    if (e.target.closest(".shot")) expand();
+  });
+
+  // Dialogs share the browser's native focus management, dismissal and focus return.
+  function openDialog(dialog) {
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    clips.sync();
+  }
+  for (const dialog of $$("dialog")) {
+    $(".close", dialog).addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      if (dialog === lightbox) clearMedia();
+      clips.sync();
+    });
+    dialog.addEventListener("click", e => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+    });
+  }
+  for (const b of $$(".read-notes")) {
+    b.addEventListener("click", () => openDialog(document.getElementById(b.getAttribute("aria-controls"))));
+  }
+  const zoom = $(".zoom");
+  function toggleZoom(event) {
+    const img = $("img", media);
+    if (!img?.naturalWidth) return;
+    const r = img.getBoundingClientRect();
+    const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    // A tap enlarges that point in the image. The toolbar opens at the left of the diagram.
+    const x = (event.clientX - r.left - r.width / 2) / scale + img.naturalWidth / 2;
+    const y = (event.clientY - r.top - r.height / 2) / scale + img.naturalHeight / 2;
+    const factor = Math.max(1, 1.6 * scale);
+    img.style.setProperty("--zoom-width", `${img.naturalWidth * factor}px`);
+    const enlarged = media.classList.toggle("zoomed");
+    zoom.textContent = enlarged ? "Fit" : "Zoom in";
+    if (enlarged && event.target === img) media.scrollTo(x * factor - media.clientWidth / 2, y * factor - media.clientHeight / 2);
+  }
+  zoom.addEventListener("click", toggleZoom);
+  function clearMedia() {
+    media.classList.remove("zoomed");
+    zoom.textContent = "Zoom in";
+    $("video", media)?.pause();
+    media.replaceChildren();
+  }
+  function renderMedia() {
+    const fig = $(".shot.is-on", group(wanted)), { caption, full, clip, sizes } = fig.dataset;
+    clearMedia();
+    $(".gallery-title").textContent = byId[wanted].el.getAttribute("aria-label");
+    $(".gallery-caption").textContent = caption;
+    $(".gallery-count").textContent = pager.hidden ? "" : count.textContent;
+    for (const b of $$(".gallery-prev, .gallery-next")) b.hidden = pager.hidden;
+    const photo = new Image();
+    zoom.hidden = !!clip;
+    photo.alt = caption;
+    photo.addEventListener("click", toggleZoom);
+    photo.onerror = () => { photo.onerror = null; photo.src = $("img", fig).src; };
+    photo.src = full;
+    media.append(photo);
+    if (!clip) return;
+    const video = document.createElement("video");
+    video.setAttribute("aria-label", caption);
+    video.muted = video.controls = video.loop = video.playsInline = true;
+    video.poster = full;
+    video.preload = "none";
+    video.onerror = () => { video.replaceWith(photo); zoom.hidden = false; };
+    video.src = `art/clips/${clip}-${JSON.parse(sizes).at(-1)}.mp4`;
+    media.replaceChildren(video);
+    if (!still.matches && !navigator.connection?.saveData) video.play().catch(() => {});
+  }
+  function expand() {
+    if (dark() || pc.classList.contains("is-empty") || !$(".shot.is-on", group(wanted))) return;
+    openDialog(lightbox);
+    renderMedia();
+  }
+  function browse(by) {
+    step(by);
+    renderMedia();
+  }
+  for (const b of $$(".expand, .mobile-expand")) b.addEventListener("click", expand);
+  $(".gallery-prev").addEventListener("click", () => browse(-1));
+  $(".gallery-next").addEventListener("click", () => browse(1));
+  swipe(media, browse);
+
   tube.addEventListener("animationend", e => {
     if (e.target === view) tube.classList.remove("is-on");
     else if (e.target.classList.contains("is-in")) settle();
@@ -159,6 +266,7 @@
   }
   function powerOn(quiet) {                  // the disk is read: its picture opens from the line
     monOn = boxOn = true; lamps();
+    $(".mobile-controls").inert = false;
     tube.classList.remove("is-blank", "is-off");
     clips.sync();
     if (quiet) return;
@@ -176,23 +284,24 @@
      row of figures), in the order the layout shows them. Nothing is dropped: the folio turns the page. */
   const chapters = Object.fromEntries($$(".chapter").map(el => [el.dataset.for, {
     el, body: $(".body", el), folio: $(".folio", el), count: $(".pg-count", el), prev: $(".pg-prev", el), next: $(".pg-next", el),
-    units: $$("[data-u]", el), boxes: $$(".rows", el), pages: null, page: 0,
+    units: $$("[data-u]", el), boxes: $$(".rows:not([data-u])", el), pages: null, page: 0,
   }]));
   function draw(c, list) {                   // show these units only (all of them when there is no list)
     for (const u of c.units) u.hidden = !!list && !list.includes(u);
     for (const b of c.boxes) b.hidden = ![...b.children].some(k => !k.hidden);
   }
   const over = c => c.body.scrollHeight > c.body.clientHeight + 1;
-  /* On a phone the page scrolls: a chapter is as long as it is and nothing is paged. The rack of disks has what the
-     first screen leaves under the title and the machine, and the stylesheet works that out from the title's height. */
-  const box = $(".box"), rack = $(".disks"), head = $(".id");
-  const headed = () => box.style.setProperty("--head", `${head.offsetHeight}px`);
-  headed();
-  if (window.ResizeObserver) new ResizeObserver(headed).observe(head);
-  // the machine stays at the top of a phone's screen while the page goes under it: from then on its sky has an edge
-  let looked = false;
-  const under = () => { looked = false; box.classList.toggle("is-under", phone.matches && rack.getBoundingClientRect().top < pc.getBoundingClientRect().bottom - 1); };
-  addEventListener("scroll", () => { if (!looked) { looked = true; requestAnimationFrame(under); } }, { passive: true });
+  // Reveal the slot before lifting a disk, including picks from the manual or history.
+  function revealDisk(disk) {
+    if (!phone.matches) return;
+    const left = disk.offsetLeft, right = left + disk.offsetWidth;
+    if (left < rack.scrollLeft + 8 || right > rack.scrollLeft + rack.clientWidth - 8)
+      rack.scrollLeft = left - (rack.clientWidth - disk.offsetWidth) / 2;
+  }
+  function cue() {
+    rack.parentNode.classList.toggle("at-end", rack.scrollLeft + rack.clientWidth >= rack.scrollWidth - 2);
+  }
+  rack.addEventListener("scroll", cue, { passive: true });
   function paginate(id, keep) {
     const c = chapters[id];
     draw(c, null);
@@ -202,7 +311,7 @@
     if (phone.matches || !over(c)) return;
     c.folio.hidden = false;                  // the folio takes room: measure with it there
     c.el.classList.add("is-paged");
-    const order = c.units.filter(u => u.getClientRects().length)     // not the asides this layout leaves out
+    const order = c.units.filter(u => u.getClientRects().length)
       .map((u, i) => [u, +getComputedStyle(u.parentNode === c.body ? u : u.parentNode).order || 0, i])
       .sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
     const pages = [[]];
@@ -581,17 +690,23 @@
     for (let d = 0; d < len + push && tab.length < 6000;) { d += mix(1, 1 / slow, smooth(len - ease, len, d)); tab.push(Math.min(d, len + push)); }
     return { all: tab.length - 1, at(e) { const i = Math.min(tab.length - 2, Math.max(0, Math.floor(e))); return mix(tab[i], tab[i + 1], Math.min(1, e - i)); } };
   }
+  // Disk transforms use local CSS pixels, including on the scaled-down landscape machine.
+  function bounds(el) {
+    const r = el.getBoundingClientRect(), scale = r.width / el.offsetWidth;
+    if (phone.matches || !scale || scale === 1) return r;
+    return { left: r.left / scale, top: r.top / scale, width: el.offsetWidth, height: el.offsetHeight };
+  }
   function drive(d) {                        // the drive as seen from the disk's own place
-    const b = d.el.getBoundingClientRect(), p = pc.getBoundingClientRect(), slotW = css("--slot-w");
+    const b = bounds(d.el), p = bounds(pc), slotW = css("--slot-w");
     // lying back with its leading end at (dx, dy) it is at the mouth of the slot; slid its whole length in, its near end is where the drive shows a disk's end
     const k = slotW * 0.94 / b.width, dx = p.left + css("--slot-x") + slotW / 2 - (b.left + b.width / 2), dy = p.top + css("--slot-y") - css("--slot-h") * 0.1 - b.top;
     const long = b.height * k, span = long * Math.cos(rad(TILT)) * 900 / (900 - long * Math.sin(rad(TILT)));   // its length, and the height that shows lying back
-    const row = wide.matches ? -1 : css("--row", d.el);
-    // in the rack a disk of the first row has its top under the machine's foot, and on a phone one of the second its end under the page
-    const r = rack.getBoundingClientRect();
-    const top = row === 0 ? Math.max(0, r.top - b.top) : 0, end = row === 1 && phone.matches ? Math.max(0, (b.bottom - r.bottom) / b.height) * 100 : 0;
+    const row = wide.matches || phone.matches ? -1 : css("--row", d.el);
+    // The top row is tucked under the machine on medium screens.
+    const r = bounds(rack);
+    const top = row === 0 ? Math.max(0, r.top - b.top) : 0;
     // what of the disk shows. q: 1 tucked in its place, 0 clear. Whatever has gone past the mouth of the slot is inside the drive, and not drawn
-    const clip = (q, slide = 0) => `inset(${Math.max(top * q, slide / k, 0).toFixed(2)}px -40px ${end ? `calc(${(end * q).toFixed(2)}% - ${(40 * (1 - q)).toFixed(1)}px)` : "-40px"} -40px)`;
+    const clip = (q, slide = 0) => `inset(${Math.max(top * q, slide / k, 0).toFixed(2)}px -40px -40px -40px)`;
     return { dx, dy, k, long, span, held: long * 0.4, up: wide.matches ? -12 : -6, size: b.height, clip };
   }
   const drawn = d => { const m = getComputedStyle(d.fly).transform; return m && m !== "none" ? m : null; };
@@ -606,7 +721,13 @@
     d.el.classList.add("is-flying");
     const r = run, o = { duration: ms, fill: "both" };
     d.anim = [d.fly.animate(frames, o), d.rim.animate(rims, o), d.dip.animate(dips, o)];
-    d.anim[0].finished.then(() => { if (r !== run) return; halt(d); d.el.classList.remove("is-flying", "is-top"); done(); }, () => {});
+    d.anim[0].finished.then(() => {
+      if (r !== run) return;
+      halt(d);
+      d.el.classList.remove("is-flying", "is-top");
+      clearFlight(byId[d.id]);
+      done();
+    }, () => {});
   }
   function track(g, ms, at) {                // keyframes from a function of time, one a frame: [x, y, tilt, scale, slide, tucked]
     const n = Math.max(2, Math.round(ms / 16)), frames = [], rims = [], dips = [];
@@ -636,7 +757,13 @@
     const len = Math.hypot(g.dx, g.dy) || 1, bow = Math.min(g.size * 0.45, len * 0.22);
     let nx = g.dy / len, ny = -g.dx / len;   // across its way home, on the upper side
     if (ny > 0 || (ny === 0 && nx < 0)) { nx = -nx; ny = -ny; }
-    const cx = g.dx / 2 + nx * bow, cy = g.dy / 2 + ny * bow;
+    let cx = g.dx / 2 + nx * bow, cy = g.dy / 2 + ny * bow;
+    if (phone.matches) {
+      // Leave a disk's width between the two paths where they cross.
+      const homeX = bounds(d.el).left + g.size / 2;
+      cx = g.dx / 2 + (homeX < innerWidth * .6 ? 2 : -2) * g.size;
+      cy = g.dy / 2;
+    }
     const way = curve([[g.dx, g.dy], [mix(g.dx, cx, .66), mix(g.dy, cy, .66) - g.span], [mix(0, cx, .66), mix(0, cy, .66)], [0, 0]]);
     play(d, ...track(g, ms, t => {
       if (t < T.pop) return [g.dx, g.dy, TILT, g.k, mix(g.long, 0, EASE.out(t / T.pop)), 0];
@@ -671,42 +798,68 @@
     }), ms, done);
   }
 
+  // On phones only the artwork leaves the scrolling strip. Its link reserves the
+  // landing spot until the flight ends. Both layouts use the same paths and timing.
+  const layer = $(".flight-layer");
+  function clearFlight(d) {
+    if (!d.flight) return;
+    halt(d.flight);
+    d.flight.el.remove();
+    d.flight = null;
+    d.el.classList.remove("in-transit");
+  }
+  function moving(d, slot) {
+    if (!phone.matches) return d;
+    const stage = layer.getBoundingClientRect();
+    const copy = document.createElement("div");
+    copy.className = "disk-flight";
+    copy.dataset.flight = d.id;
+    copy.dataset.shell = d.el.dataset.shell;
+    copy.dataset.stripe = d.el.dataset.stripe;
+    copy.style.left = (slot.left - stage.left) + "px";
+    copy.style.top = (slot.top - stage.top) + "px";
+    copy.append(d.fly.cloneNode(true));
+    layer.append(copy);
+    d.el.classList.add("in-transit");
+    d.flight = diskParts(copy, d.id);
+    return d.flight;
+  }
   function seat(id, quiet) {                 // the disk is in: the machine reads it and lights its screen
     fetchShots(id);
     root.dataset.disk = id;
     pc.classList.remove("is-empty");
     show(id);
     powerOn(quiet);
-    face.hush();
+    if (!still.matches) face.hush();
     face.sync();                             // the tube is lit again only now: the start disk's face draws from here
     syncRing();
   }
 
-  function toTop(then) {                     // the page back to its top, and then
-    const t0 = performance.now();
-    scrollTo({ top: 0, behavior: "smooth" });
-    (function wait() {
-      if (scrollY >= 1 && performance.now() - t0 < 1200) return requestAnimationFrame(wait);
-      if (scrollY >= 1) scrollTo(0, 0);
-      then();
-    })();
-  }
   function insert(id, instant, screen = 0) {
     const next = byId[id], prev = byId[wanted];
     if (!next) return;
     instant = instant || still.matches;
     if (next === prev && !instant) return;
-    if (next !== prev && phone.matches && scrollY > 2) {   // down a phone's page (the way back, the drive's button): the rack is at the top, so go there first
-      if (!instant) return toTop(() => insert(id, false, screen));
-      scrollTo(0, 0);
-    }
+    if (next !== prev && phone.matches && rack.getBoundingClientRect().bottom < 0)
+      rack.scrollIntoView({ block: "start", behavior: still.matches ? "instant" : "smooth" });
     face.poke();
-    // where the two are drawn now, before anything changes
-    const was = new Map(disks.map(d => [d, { m: drawn(d), b: d.el.getBoundingClientRect(), phase: d.phase }]));
+    if (next !== prev) revealDisk(next.el);
+    const keyboard = phone.matches && next.el.matches(":focus-visible");
+    const stripLeft = rack.scrollLeft;
+    // A second pick can interrupt any of the disks in flight.
+    const was = instant ? null : new Map(disks.map(d => {
+      const art = d.flight || d;
+      return [d, { m: drawn(art), b: bounds(art.el), phase: art.phase }];
+    }));
     run++;
     for (const t of timers) clearTimeout(t);
     timers.clear();
-    for (const d of disks) { halt(d); d.el.classList.remove("is-flying", "is-top"); if (d.phase !== "in") d.phase = "rest"; }
+    for (const d of disks) {
+      clearFlight(d);
+      halt(d);
+      d.el.classList.remove("is-flying", "is-top");
+      if (d.phase !== "in") d.phase = "rest";
+    }
     if (next !== prev) {
       // "Start here" takes the place the picked disk leaves (and keeps the one it has when it is picked itself); no other disk changes place
       const start = disks[0], gap = getComputedStyle(next === start ? start.el : next.el);
@@ -714,30 +867,37 @@
       prev.phase = "rest"; next.phase = "in";
       wanted = root.dataset.wanted = id;
       at[id] = screen;                       // a disk put in is read from its first screen (the start disk: the face)
-      for (const d of disks) d.el.setAttribute("aria-pressed", String(d.id === id));
-      if (location.hash.slice(1) !== id && !(id === "start" && !location.hash)) history.replaceState(null, "", id === "start" ? location.pathname + location.search : `#${id}`);
-    }
+      for (const d of disks) d.el.setAttribute("aria-current", String(d.id === id));
+      if ((location.hash.slice(1) || "start") !== id) history.pushState(null, "", id === "start" ? location.pathname + location.search : `#${id}`);
+      // Keep the same physical slot in view when the snap target changes.
+      if (phone.matches) rack.scrollLeft = stripLeft;
+      if (keyboard) (next === start ? prev : start).el.focus({ preventScroll: true });
+    } else if (id !== "start") revealDisk(disks[0].el);
+    cue();
     fetchShots(id);
     if (next !== prev) clips.warm(id);
     paginate(id, next === prev);
     if (instant) { tube.classList.remove("is-off", "is-on"); seat(id, true); return; }
     pc.classList.add("is-empty");
     powerOff();
+    if (phone.matches) $(".mobile-controls").inert = true;
     // the old disk: from where it is drawn (seen from its new place), or from inside the drive
     const p = was.get(prev), deep = p.phase === "in" || p.phase === "push" || p.phase === "pop";
-    const nb = prev.el.getBoundingClientRect();
-    goHome(prev, p.m && `translate(${(p.b.left - nb.left).toFixed(1)}px,${(p.b.top - nb.top).toFixed(1)}px) ${p.m}`, deep);
-    goIn(next, was.get(next).m);
+    const nb = bounds(prev.el);
+    goHome(moving(prev, nb), p.m && `translate(${(p.b.left - nb.left).toFixed(1)}px,${(p.b.top - nb.top).toFixed(1)}px) ${p.m}`, deep);
+    goIn(moving(next, was.get(next).b), was.get(next).m);
     for (const d of disks) {                 // a third disk still on its way home carries on, and "Start here" crosses to its new place
       if (d === prev || d === next) continue;
-      const w = was.get(d), b = d.el.getBoundingClientRect(), dx = w.b.left - b.left, dy = w.b.top - b.top;
-      if (w.m || Math.abs(dx) + Math.abs(dy) > 0.5) goHome(d, `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) ${w.m || ""}`, false);
+      const w = was.get(d), b = bounds(d.el), dx = w.b.left - b.left, dy = w.b.top - b.top;
+      if (w.m || Math.abs(dx) + Math.abs(dy) > 0.5) goHome(moving(d, b), `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) ${w.m || ""}`, false);
     }
   }
 
   /* ---------------------------------------------------------------- controls */
   for (const d of disks) {
-    d.el.addEventListener("click", () => insert(d.id));
+    d.el.addEventListener("keydown", e => {
+      if (e.key === " ") { e.preventDefault(); insert(d.id); }
+    });
     // a disk under the pointer (or the keyboard's focus) is fetched, and on the start screen the figure shows what is on it
     d.el.addEventListener("pointerenter", e => { fetchShots(d.id); if (e.pointerType === "mouse") face.card(d.id); }, { passive: true });
     d.el.addEventListener("pointerleave", () => face.card(null), { passive: true });
@@ -753,6 +913,7 @@
     const was = !dark();
     if (monitor) monOn = !monOn; else boxOn = !boxOn;
     lamps();
+    $(".mobile-controls").inert = dark();
     if (was) {                                               // the picture goes
       const seen = face.lit;
       if (seen) face.mood("scowl", true);
@@ -776,7 +937,7 @@
   let stay = 0;
   $(".eject").addEventListener("click", () => {
     if (wanted !== disks[0].id) return insert(disks[0].id);
-    if (dark() || pc.classList.contains("is-empty") || still.matches) return;
+    if (dark() || pc.classList.contains("is-empty")) return;
     if (at[wanted]) show(wanted, 0, -1);                     // from the start disk's other screen, back to the figure
     if (!face.lit) return;
     const [pose, line] = STAY[stay++ % STAY.length];
@@ -790,10 +951,17 @@
 
   function syncRing() {                      // focus on the disk in the drive shows on the drive
     const a = document.activeElement;
-    pc.classList.toggle("has-focus", !!a && a.matches?.(".disk:focus-visible") && a.dataset.disk === wanted);
+    pc.classList.toggle("has-focus", !phone.matches && !!a && a.matches?.(".disk:focus-visible") && a.dataset.disk === wanted);
   }
   addEventListener("keydown", e => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (modalOpen()) {
+      if (lightbox.open && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        browse(e.key === "ArrowLeft" ? -1 : 1);
+      }
+      return;
+    }
     const i = disks.findIndex(d => d.id === wanted);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const n = disks[i + (e.key === "ArrowDown" ? 1 : -1)];
@@ -807,6 +975,7 @@
     }
   });
   document.addEventListener("click", e => {  // a link to a disk (the contents, the start screen) inserts it
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest('a[href^="#"]');
     const id = a && a.getAttribute("href").slice(1);
     if (!id || !byId[id]) return;
@@ -814,11 +983,15 @@
     insert(id, false, a.dataset.screen ? Math.max(0, +a.dataset.screen) : 0);   // a capture on the start screen opens its disk at that screen
   });
   addEventListener("hashchange", () => {
+    $("dialog[open]")?.close();
     const id = location.hash.slice(1) || "start";
-    if (byId[id] && id !== wanted) insert(id);
+    if (Object.hasOwn(byId, id) && id !== wanted) insert(id);
   });
   const size = () => `${innerWidth} ${css("--pc-w")} ${phone.matches}`;
   let sized = size();
+  still.addEventListener("change", () => {
+    if (still.matches && pc.classList.contains("is-empty")) insert(wanted, true);
+  });
   addEventListener("resize", () => {         // a new size: finish at once, and fetch the pictures at that size
     // a phone's browser hides its bars as the page scrolls, and says the window has grown: nothing here is sized by that
     const now = size(), same = now === sized;
@@ -826,12 +999,13 @@
     if (phone.matches && same) return;
     insert(wanted, true);
     face.lay();
-    under();
   });
 
+  for (const d of disks) d.el.setAttribute("aria-current", String(d.id === wanted));
+  if (wanted !== "start") revealDisk(disks[0].el);
+  cue();
   fetchShots(wanted);
   show(wanted, 0);
   paginate(wanted);
   document.fonts?.ready.then(() => paginate(wanted, true));   // the real faces set a little differently
-  for (const d of disks) d.el.setAttribute("aria-pressed", String(d.id === wanted));
 })();

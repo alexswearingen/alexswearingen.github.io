@@ -5,24 +5,20 @@
    tease: a few words for the card the figure on the start screen shows for the disk (a disk without one
    gets its name and picture only).
    "{redacted}" is drawn as a struck-out bar. */
-/* A disk's panel is rows of "Key: words" and nothing else, each fact said once (the screens show the rest):
-     its post and dates; `about` (what the place is: the words before the colon are set as the key);
-     `points` (what was built there); its stack; then its `figures`, each keyed by its number.
-   A disk whose screen is its figures (no captures) does not repeat them in the panel.
-   `summary` is not shown in a panel; it is kept as the one-line version of each chapter. */
 window.SITE = {
   person: {
     name: "Alex Swearingen",
-    line: "Austin-based full-stack product engineer who also owns growth and design.",
+    line: "Austin-based product and AI systems engineer. Ex-founder; full-stack from core algorithms to brand.",
     greet: "Hi, I'm Alex. Pick a disk.",   // what the figure on the start screen says first
     links: [
-      { id: "resume", label: "Résumé", href: "#" },   // primary action
-      { id: "email", label: "Email", href: "#" },
+      { id: "resume", label: "Résumé", href: "Alex_Swearingen_Resume.pdf" },
+      { id: "email", label: "Email", href: "mailto:alexswearingen26@gmail.com" },
       { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/alexswearingen" },
       { id: "github", label: "GitHub", href: "https://github.com/alexswearingen" }
     ]
   },
 
+  notesLabel: "Read technical notes",
   disks: [
     {
       id: "start",
@@ -30,39 +26,17 @@ window.SITE = {
       sub: "Alex Swearingen",
       kind: "intro",
       title: "At a glance",                  // the start panel's title (the disk's own label stays "Start here")
-      role: "Full-stack product engineer",   // the page's <title> only: the name block beside the machine already says this
-      // The start panel is its title and two lists: these three rows, then one row per disk
-      // (its title, its post up to any colon or bracket, the years on its label). No dates, no lead-in.
+      role: "Product & AI systems engineer",
       points: [
-        "Full-stack: TypeScript, Python, Java, React, Next.js, FastAPI, Django, PostgreSQL, AWS, GCP",
-        "Growth: PostHog, GA4, attribution, paid social, A/B testing",
-        "Design: Brand identity, design systems, Figma"
+        "Full-stack: TypeScript, Python, Java, React, Next.js, Three.js, FastAPI, Django, PostgreSQL, AWS, GCP",
+        "AI & Data: Claude Agent SDK, MCP, RAG, Multi-Agent Orchestration, Playwright, PostHog",
+        "Product & Design: Brand identity, design systems, Figma, experimentation"
       ],
-      figures: [],
-      screens: ["start"] // drawn by the page: the figure, and a contact sheet of the other disks
-    },
-    {
-      id: "slopcop",
-      label: "Brokk / SlopCop",
-      sub: "2025–26",
-      tease: "Agentic devtools",
-      title: "Brokk / SlopCop",
-      role: "Software Engineer: web platform, growth and brand",
-      dates: "Mar 2025 – present",
-      about: "AI coding startup: that pivoted from Brokk, an AI-native IDE, to SlopCop, an agentic code review tool",
-      summary: "Built the web platform from the first commit, ran growth, then rebranded the company through its pivot.",
-      points: [
-        "Web platform: Site, accounts, admin, docs, usage-based LLM billing and the first VS\u00a0Code extension",
-        "Growth: The Power Ranking leaderboard, analytics from scratch, paid ads taken in-house",
-        "Brand: Single-handed rebrand; entire frontend, onboarding and Stripe billing rebuilt"
-      ],
-      figures: [
-        { value: "78K", label: "visitors to the Power Ranking, about half of site traffic" },
-        { value: "−90%", label: "LinkedIn cost per click" },
-        { value: "10×", label: "better-converting offer found through attribution" }
-      ],
-      stack: ["Next.js", "React", "TypeScript", "PostgreSQL", "Stripe", "PostHog", "GA4"],
-      screens: []
+      highlights: [
+        { id: "anticlassic", value: "2.4×", label: "faster search engine", project: "Anticlassic" },
+        { id: "slopcop", value: "400+", label: "autonomous multi-agent runs", project: "Guytown" },
+        { id: "revojam", value: "1,000s", label: "concurrent live viewers", project: "Revojam" }
+      ]
     },
     {
       id: "anticlassic",
@@ -72,22 +46,55 @@ window.SITE = {
       title: "Anticlassic Studios",
       role: "Software Engineer (contract)",
       dates: "Jun 2026 – present",
-      about: "Generative artist Tyler Hobbs's studio: The Java engine behind {redacted}, an algorithmic artwork premiering at a top New York art institution",
-      summary: "Re-architected the engine's core search to plan one part at a time with backtracking.",
-      // (the doubling of 64-part patterns is one of the figures, and the figures are this disk's screen)
+      about: "Generative artist Tyler Hobbs's studio: The Java algorithmic engine behind {redacted}, an unannounced New York institutional premiere, plus QQL.art",
       points: [
-        "Core search: Re-architected to plan one part at a time with backtracking",
-        "Tooling: Print exports for each part, weekly bulk video exports, an inspector for pattern analysis",
-        "Preview: Each pattern as it will look at the premiere, on a 1:1 model of the venue"
+        "Core search: Re-architected to plan one part at a time with backtracking (~2.4× faster), doubling viable 64-part patterns",
+        "Tooling: Pattern inspector for deep diagnostics, printable per-part scores, weekly GCP bulk video export gallery",
+        "Preview: 1:1 Three.js spatial simulator of the premiere venue",
+        "QQL.art: Community submission, council voting, and curation web app for three minted artworks"
       ],
       figures: [
         { value: "≈2.4×", label: "faster generation" },
         { value: "8–64", label: "parts planned per pattern" },
         { value: "2×", label: "as many 64-part patterns" }
       ],
-      stack: ["Java", "Three.js", "Google Cloud"],
+      stack: ["Java", "Three.js", "Google Cloud", "TypeScript"],
       caption: "Under wraps for now",
-      screens: [] // under wraps: its screen is its figures
+      notes: [
+        ["Why 64 parts changed the problem", "Each part restricts the choices left for the others. Even two choices per part would give a naïve search 2⁶⁴ combinations. A conflict discovered on the last part can invalidate an entire family of patterns that share the same early decisions."],
+        ["Find conflicts early", "I rebuilt the Java search to plan one part at a time. When a partial pattern leaves no valid continuation, the engine prunes that branch and backtracks to try a different choice. That way, it can keep the valid work leading up to the conflict. Generation ran about 2.4× faster. New search heuristics and pruning strategies doubled the yield of viable 64-part patterns."],
+        ["Review the engine’s decisions", "I built an inspector to step through a pattern and see how the engine resolved conflicts. Printable scores isolate each part. A weekly batch on Google Cloud renders videos into a gallery so the studio can compare many results, then inspect individual cases."],
+        ["Check the result in context", "I built a 1:1 Three.js simulator of the premiere venue. It lets the studio evaluate spatial relationships that a valid pattern alone cannot show."],
+        ["Curation on QQL.art", "For a separate project, I built the web app that took community submissions through council voting and curation. The process led to three minted artworks."]
+      ]
+    },
+    {
+      id: "slopcop",
+      label: "Brokk / SlopCop",
+      sub: "2025–26",
+      tease: "AI devtools & multi-agent ops",
+      title: "Brokk / SlopCop",
+      role: "Software Engineer",
+      dates: "Mar 2025 – Dec 2026",
+      about: "AI coding startup: From Brokk, an AI-native IDE, to SlopCop, an agentic code review tool",
+      points: [
+        "Platform: React/FastAPI/Postgres app from commit zero—accounts, admin, docs, Stripe usage-based LLM billing, and the first TypeScript VS\u00a0Code extension",
+        "Brand & pivot: Owned the SlopCop rebrand end-to-end—visual identity, Next.js frontend, onboarding, and billing rebuilt through the pivot",
+        "Growth & data: Built the Power Ranking LLM leaderboard (78K visitors, ~half of traffic) and a 6-platform Playwright CDP analytics pipeline",
+        "Guytown: Internal multi-agent platform with visual DAG workflow builder, 12+ agents, MCP-backed RAG, and self-healing ops"
+      ],
+      figures: [
+        { value: "78K", label: "visitors to the Power Ranking LLM leaderboard (~half of site traffic)" },
+        { value: "400+", label: "autonomous multi-agent runs completed in Guytown" },
+        { value: "6", label: "platforms unified in the Playwright CDP analytics pipeline" }
+      ],
+      stack: ["TypeScript", "Python", "Next.js", "React", "FastAPI", "PostgreSQL", "Claude Agent SDK", "MCP", "Playwright", "Stripe"],
+      notes: [
+        ["From commit zero through a full pivot", "I built Brokk’s React, FastAPI and Postgres platform from the first commit, including Stripe billing for metered LLM usage. When we pivoted from an IDE to code review, I owned the SlopCop rebrand. I designed the visual identity and rebuilt the frontend, onboarding and billing in Next.js."],
+        ["Following the data into the IDE", "I launched the Power Ranking LLM leaderboard, which drew 78K visitors, about half our traffic. To see where they dropped off, I built brokk-analytics in Python with Playwright and the Chrome DevTools Protocol. Connecting acquisition to signup across six platforms showed that onboarding was the bottleneck. I shipped Brokk’s first TypeScript extension for VS Code so developers could start in their own editor."],
+        ["Guytown: visual multi-agent orchestration", "I built a visual agent and pipeline editor to coordinate 12+ containerized agents in a directed acyclic graph (DAG). Automated indexing kept the MCP-backed RAG system current. A live inspector showed each agent’s context and tool calls. A critic scored outputs against a 50-point rubric before passing work to the next step."],
+        ["Self-healing ops in production", "When a research container exited with code 137, the IT agent traced the out-of-memory failure to concurrent Chromium processes. The Builder agent automatically patched the configuration to run browser batches sequentially. Guytown completed over 400 autonomous runs."]
+      ]
     },
     {
       id: "revojam",
@@ -110,7 +117,12 @@ window.SITE = {
         { value: "1,000s", label: "of concurrent users on one stream, with Minecraft YouTuber Mogswamp (3M+ subscribers)" }
       ],
       stack: ["Django", "React", "WebSockets", "Spotify\u00a0API", "AWS"],
-      screens: []
+      notes: [
+        ["Keep the audio local", "A livestreamer who mixes music into a broadcast risks a DMCA takedown and a copyright strike. I designed Revojam so the stream never carried the music. Each viewer played the track through their own Spotify client. That turned an audio distribution problem into a synchronization problem."],
+        ["One room, thousands of clocks", "The Twitch and YouTube Live extensions connected a React client to a Django backend on AWS. WebSockets carried playback state to the room. To follow the host, each client needed the current track and its position, including the time that had elapsed since playback started."],
+        ["Drift and reconnects", "A viewer who reconnects halfway through a song needs the current position immediately. Replaying an old play command would put them behind. I handled drift by bringing clients back to the room’s timeline and used the same state to recover when many viewers reconnected at once."],
+        ["A live test at scale", "Thousands of viewers joined concurrently on a stream with Mogswamp, a creator with over three million subscribers. I led a team of four through the pivot from party jukebox to livestream tool and pitched Cloud9 and Team Liquid."]
+      ]
     },
     {
       id: "loanscout",
@@ -129,7 +141,6 @@ window.SITE = {
       ],
       figures: [],   // (the two million filings are said in `about`: no fact twice)
       stack: ["React"],
-      screens: []
     },
     {
       id: "filestride",
@@ -147,24 +158,21 @@ window.SITE = {
       ],
       figures: [],
       stack: ["Django", "Vue.js"],
-      screens: []
     },
     {
       id: "side",
-      label: "Projects",         // one word: the smallest labels have one line for it
-      sub: "2017–26",
+      label: "Side projects",
+      sub: "2020–26",
       title: "Side projects",
       role: "Built outside of work",
-      dates: "2017 – 2026",
-      summary: "A Minecraft bot run by Twitch chat, a 3D watch-party theater, and the logo shop I started in high school.",
+      dates: "2020 – 2026",
       points: [
+        "Guytown 3D Pipeline: Visual multi-agent workflow chaining Cube3D and Blender MCP agents to generate, decimate, texture, and rig game-ready GLB assets",
         "Twitch Plays Minecraft: A bot that lets Twitch chat steer a Minecraft character",
-        "squirtle.tv: A 3D theater for watching together, with a virtual casino floor",
-        "Atrium Graphics: Logos for Instagram accounts, started in high school with a friend, 2017 to 2018"
+        "squirtle.tv: A 3D theater for watching together, with a virtual casino floor"
       ],
       figures: [],
-      stack: ["Node", "Mineflayer", "Three.js"],
-      screens: []
+      stack: ["TypeScript", "MCP", "Blender", "Node", "Three.js"]
     }
   ]
 };

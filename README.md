@@ -2,8 +2,9 @@
 
 My portfolio, at [www.alexswearingen.com](https://www.alexswearingen.com).
 
-The whole site is one screen: a 90s desktop computer and a rack of floppy disks. Each disk is a job or a
-project. Put one in the drive and the monitor shows the work, while the panel beside it gives the short version.
+Each disk on the 90s computer opens a job or project. On desktop the monitor and manual share one screen.
+On phones the disk strip scrolls sideways and the rest of the page scrolls vertically. Select a screenshot
+to expand it, or open the technical notes for Anticlassic Studios, Brokk / SlopCop or Revojam.
 
 ## How it is built
 
@@ -11,12 +12,15 @@ There is no framework and nothing to install to run it: one HTML file with its C
 
 | Path | What it is |
 | --- | --- |
-| `content.js` | Every word on the page. Nothing is typed into the HTML by hand. |
+| `content.js` | Profile, highlights, work history and technical notes. |
 | `site.css`, `site.js` | Styles and behaviour. |
 | `tools/build.mjs` | Writes `index.html` and `site.min.js` from the files above. |
-| `tools/steps.json` | The layout's sizes at each of its ten window-size steps. |
+| `tools/steps.json` | Layout dimensions and available image scales for each window size. |
 | `tools/screens.json` | Which captures and clips each disk shows, with their captions. |
-| `tools/verify.mjs` | Browser checks at eight window sizes, with every disk. |
+| `tools/screens.mjs` | Imports Guytown JPEGs as monitor images, thumbnails, full-size images and portrait cards. |
+| `tools/preview.mjs` | Renders the social sharing card from a running local build. |
+| `tools/verify.mjs` | Browser checks for contact links, disk navigation, images and clips across screen sizes. |
+| `Alex_Swearingen_Resume.pdf` | Public résumé served directly by GitHub Pages. |
 | `art/`, `fonts/` | Pictures, clips and typefaces, already at the sizes they are shown at. |
 
 A few things the script does:
@@ -28,16 +32,24 @@ A few things the script does:
   pixels, from small greyscale sprite sheets. Poses change as snapshots, and dots that two poses share are
   kept in place so only what moved is redrawn.
 - **Clips.** A screen's video is fetched only after its disk is picked, and plays over a still of its first frame.
-- **Without scripts** the page is every chapter in order. With reduced motion asked for, a disk is in at once,
+- **Without scripts** the disks and thumbnails link to chapters on a scrolling page. With reduced motion asked for, a disk is in at once,
   clips stay stills and the portrait holds one pose.
 
 ## Working on it
+
+To update the résumé, replace `Alex_Swearingen_Resume.pdf` with the new public PDF. The link stays the same.
+If the contact address changes, update the email link in `content.js` and rebuild.
 
 ```sh
 node tools/build.mjs                                   # after changing content.js, site.css or site.js
 python3 -m http.server 8000                            # any static server will do
 node tools/verify.mjs http://localhost:8000/ /tmp/shots   # needs playwright-core and Chromium
 ```
+
+The image scripts are optional. Run `node tools/screens.mjs /path/to/jpeg-directory` with `sharp` available to
+replace the four Guytown captures. After rebuilding, run `node tools/preview.mjs http://localhost:8000/`
+with the verification browser to refresh `art/og-preview.png`. The full-screen viewer uses `-full.webp`
+when available and the largest monitor image otherwise.
 
 GitHub Pages serves the repository as it is, so `index.html` and `site.min.js` are committed.
 

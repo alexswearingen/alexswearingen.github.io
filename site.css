@@ -40,7 +40,7 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 button { font: inherit; color: inherit; }
 .nb { white-space: nowrap; }
-.tint { display: none; }
+
 .redact { position: relative; display: inline-block; width: 5.6em; height: .84em; vertical-align: -.09em; background: currentColor; overflow: hidden; }   /* a name that may not be printed yet */
 .redact span { position: absolute; clip-path: inset(50%); }
 
@@ -89,14 +89,15 @@ h1 { font: 400 calc(var(--h1, 40px) * 1.34)/.88 var(--display); letter-spacing: 
 .pc.has-focus .ring { display: block; }
 
 /* the tube's picture fills the glass: one screen, a status line across its foot, and the tube's own marks over both */
-.view { --bar-h: calc(var(--glass-h) * .092); touch-action: pan-y; position: absolute; inset: 0; background: var(--tube); color: var(--lit); font-family: var(--sans); overflow: hidden; }
+.view { --bar-h: calc(var(--glass-h) * .092); touch-action: pan-y pinch-zoom; position: absolute; inset: 0; background: var(--tube); color: var(--lit); font-family: var(--sans); overflow: hidden; }
 .view::after { content: ""; position: absolute; inset: 0; z-index: 6; background: #fff; opacity: 0; pointer-events: none; }   /* the flash as the picture folds and opens */
 .screens { display: none; position: absolute; inset: 0; }
 .no-js .screens[data-for="start"] { display: block; }
 .screen { position: absolute; inset: 0; display: none; }
 .screen.is-on { display: block; z-index: 1; }
 .screen.is-under { display: block; }   /* the screen being drawn over stays until the new one covers it */
-.shot { cursor: pointer; background: var(--tube); }
+.shot { background: var(--tube); }
+.shot { cursor: zoom-in; }
 /* the capture is the whole picture: it fills the tube, a hair inside the corners the casing rounds off */
 .shot img, .shot video { position: absolute; left: var(--shot-x); top: var(--shot-y); display: block; width: calc(100% - 2 * var(--shot-x)); height: calc(100% - 2 * var(--shot-y)); object-fit: cover; object-position: 50% 0; filter: saturate(1.14) contrast(1.06); -webkit-user-drag: none; }
 /* a clip lies over its own first frame (the img) and shows once it is really playing */
@@ -124,12 +125,6 @@ h1 { font: 400 calc(var(--h1, 40px) * 1.34)/.88 var(--display); letter-spacing: 
 .pager button:active svg { fill: var(--tube); }
 .pager button:focus-visible { outline: 2px solid var(--lit); outline-offset: 1px; }
 .pager svg { width: 6px; height: 8px; fill: var(--lit); }
-/* where the screens go by on their own (site.js: a phone, or any screen that is touched): no buttons to aim at, and a
-   hairline over the status line that fills while a screen is up. A touch on the picture still steps it. */
-.view.is-auto .pager button { display: none; }
-.view.is-auto .bar::before { content: ""; position: absolute; left: 8%; right: 8%; top: -1px; height: 1px; background: rgb(243 241 234 / .7); transform: scaleX(0); transform-origin: 0 50%; }
-.view.is-auto.is-dwell .bar::before { animation: dwell var(--dwell, 4500ms) linear both; }
-@keyframes dwell { to { transform: scaleX(1); } }
 /* scan lines, the fall-off toward the tube's corners, and a slow band of the refresh */
 .crt {
   position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden;
@@ -260,6 +255,7 @@ h1 { font: 400 calc(var(--h1, 40px) * 1.34)/.88 var(--display); letter-spacing: 
 .disks { position: relative; flex: none; }
 .disk {
   position: absolute; left: 0; top: 0; width: var(--disk-w); height: var(--disk-h); padding: 0; border: 0; background: none;
+  text-decoration: none; -webkit-user-drag: none;
   transform: translate(var(--x), var(--y)); z-index: calc(6 + var(--k)); cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -280,13 +276,13 @@ h1 { font: 400 calc(var(--h1, 40px) * 1.34)/.88 var(--display); letter-spacing: 
   position: absolute; left: 0; right: 0; top: 0; height: calc(var(--disk-h) * .22); display: block; opacity: 0; pointer-events: none;
   background: linear-gradient(rgb(5 8 10 / .92), rgb(5 8 10 / .5) 36%, rgb(5 8 10 / 0));
 }
-.disk[data-shell="slate"] { --shell: #2b343b; }
-.disk[data-shell="putty"] { --shell: #cbc0aa; }
-.disk[data-shell="sky"] { --shell: #3f7fc4; }
-.disk-body::before { content: ""; position: absolute; inset: calc(-1 * var(--disk-pad)); background: 0 0 / 100% 100% no-repeat; }   /* the picture and the shadow it throws */
-.disk[data-shell="slate"] .disk-body::before { background-image: var(--disk-slate); }
-.disk[data-shell="putty"] .disk-body::before { background-image: var(--disk-putty); }
-.disk[data-shell="sky"] .disk-body::before { background-image: var(--disk-sky); }
+[data-shell="slate"] { --shell: #2b343b; }
+[data-shell="putty"] { --shell: #cbc0aa; }
+[data-shell="sky"] { --shell: #3f7fc4; }
+.disk-body::before { content: ""; position: absolute; inset: calc(-1 * var(--disk-pad)); background: 0 0 / 100% 100% no-repeat; pointer-events: none; }   /* a disk's shadow must not intercept clicks on another label */
+[data-shell="slate"] .disk-body::before { background-image: var(--disk-slate); }
+[data-shell="putty"] .disk-body::before { background-image: var(--disk-putty); }
+[data-shell="sky"] .disk-body::before { background-image: var(--disk-sky); }
 /* the label: a band in the disk's second ink, the title set under it, and the spine that wraps the disk's end */
 .label {
   position: absolute; left: 6.84%; right: 8.17%; top: 36.52%; bottom: .6%; display: flex; flex-direction: column;
@@ -294,13 +290,12 @@ h1 { font: 400 calc(var(--h1, 40px) * 1.34)/.88 var(--display); letter-spacing: 
 }
 .label::before { content: ""; flex: none; height: var(--band, 5px); background: var(--stripe); }
 .label::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--spine, 5px); background: var(--stripe); }
-.disk[data-stripe="slate"] { --stripe: var(--ink); }
-.disk[data-stripe="red"] { --stripe: var(--red); }
-.disk[data-stripe="sky"] { --stripe: var(--sky); }
-.disk[data-stripe="putty"] { --stripe: var(--putty); }
+[data-stripe="slate"] { --stripe: var(--ink); }
+[data-stripe="red"] { --stripe: var(--red); }
+[data-stripe="sky"] { --stripe: var(--sky); }
+[data-stripe="putty"] { --stripe: var(--putty); }
 .label-name { margin: var(--label-top, .34em) .4em 0 .5em; font: 700 var(--label)/1.05 var(--sans); white-space: nowrap; }
 .label-name .l2 { display: var(--l2, inline); }   /* the smallest labels show one line: a two-company name keeps its first (the rest is in the manual's title) */
-.label-name .nl { display: var(--nl, none); }
 .label-name .brk { display: var(--brk, inline); }   /* a two-word name takes two lines on the smallest labels */
 .more { position: var(--more, absolute); clip-path: var(--more-clip, inset(50%)); }   /* a label too narrow for the whole name keeps its first word */
 .label-sub { display: none; }       /* the short second line everywhere: this face is wider than the label's old one */
@@ -339,8 +334,10 @@ h2.two span + span { margin-left: calc((var(--lsb2) - var(--lsb)) * -1em); }   /
 
 /* without scripts: every chapter, one after another */
 .no-js .box { height: auto; min-height: 100svh; }
+.no-js .disk[data-disk="start"], .js .fallback { display: none; }
 .no-js .manual { container-type: normal; }
 .no-js .chapter { display: block; height: auto; padding-bottom: 2em; }
+.no-js .chapter + .chapter { --m-top: 1em; }
 .no-js .body { display: block; overflow: visible; }
 
 /* ================================================================== wide: box front, machine, manual page */
@@ -352,6 +349,7 @@ h2.two span + span { margin-left: calc((var(--lsb2) - var(--lsb)) * -1em); }   /
     min-height: calc(var(--pc-h) + 24px);
   }
   .box::after { grid-column: 6; grid-row: 1 / -1; }
+  .no-js .box { grid-template-rows: max(12px, (100svh - var(--pc-h)) / 2) var(--pc-h) 1fr; }
   .stage { display: contents; }
   .id { grid-column: 2; grid-row: 2; align-self: start; display: flex; flex-direction: column; align-items: flex-start; }
   .pc { grid-column: 4; grid-row: 2; }
@@ -382,15 +380,16 @@ h2.two span + span { margin-left: calc((var(--lsb2) - var(--lsb)) * -1em); }   /
 }
 
 /* ================================================================== middle: machine left, guide right */
-@media (min-width: 736px) and (min-height: 548px) and ((max-width: 1159.98px) or (max-height: 659.98px)) {
+@media (min-width: 736px) and (min-height: 320px) and ((max-width: 1159.98px) or (max-height: 659.98px)) {
   .box {
     --v2e: clamp(var(--v2), calc(100svh - var(--pc-h) - var(--v1) - 24px), calc(var(--disk-h) + 6px));   /* how much of the second row shows: all of it where there is room */
-    grid-template-columns: var(--gap) var(--pc-w) var(--gap) 1fr; grid-template-rows: auto 1fr; min-height: calc(var(--pc-h) + var(--v1) + var(--v2));
+    grid-template-columns: var(--gap) var(--pc-w) var(--gap) 1fr; grid-template-rows: auto 1fr;
   }
   .box::after { grid-column: 4; grid-row: 1 / -1; }
   .box::before { content: ""; left: -150px; bottom: 0; width: var(--bank-s-w); height: var(--bank-s-h); background-image: var(--bank-s); }
   .pc::before { content: ""; right: 6%; top: calc(var(--cloud-a-s-h) * -.45); width: var(--cloud-a-s-w); height: var(--cloud-a-s-h); background-image: var(--cloud-a-s); }
   .stage { grid-column: 2; grid-row: 1 / -1; align-self: center; display: flex; flex-direction: column; }
+  .no-js .stage { align-self: start; padding-top: max(10px, (100svh - var(--pc-h) - var(--v1) - var(--v2e)) / 2); }
   .id { grid-column: 4; grid-row: 1; padding: max(10px, calc((100svh - var(--pc-h) - var(--v1) - var(--v2e)) / 2 + var(--pc-top) - var(--h1) * 1.34 * .044)) var(--m-side) 0; }   /* the name's capitals on the casing's top edge */
   .manual { grid-column: 4; grid-row: 2; }
   .chapter { --m-top: .8em; }
@@ -399,70 +398,10 @@ h2.two span + span { margin-left: calc((var(--lsb2) - var(--lsb)) * -1em); }   /
   .links { margin-top: .75em; }
 }
 
-/* ================================================================== phone: a page that scrolls
-   The title, the machine, the rack of disks, and the guide under them. The first screen ends with the guide's title
-   showing; the page scrolls from there. Where the screen is tall enough the machine stays at the top while the guide
-   is read, and the rack and then the guide go under it. Nothing here is sized by the window's height but the rack
-   (from the smallest height the browser's bars leave, so it does not move as they come and go). */
-@media (max-width: 735.98px), (max-height: 547.98px) {
-  .box {
-    display: flex; flex-direction: column; align-items: center; height: auto; min-height: 100lvh; overflow: visible; overflow-x: clip;
-    background: var(--sky);
-    --edge: 0 -2px 0 var(--ink); --cast: 0 -12px 24px -10px rgb(12 34 56 / .34);
-    --rg: 10px;                      /* the room between whole disks */
-    --pin: 8px;                      /* where the machine stays, from the top of the screen */
-    --peek: 4.6em;                   /* what of the guide the first screen shows: its edge and its title */
-    --whole: calc(2 * var(--disk-h) + 3 * var(--rg));
-    /* the rack has what the first screen leaves it (site.js measures the title, --head): at the least two rows of
-       label heads, at the most two rows of whole disks */
-    --rack: clamp(calc(var(--v1) + var(--v2)), calc(100svh - var(--head, 126px) - var(--p-gap, 8px) - var(--pc-h) - var(--peek)), var(--whole));
-  }
-  .box::after { content: none; }     /* the paper is the guide's own here */
-  .stage { display: contents; }
-  .id {
-    z-index: 15; align-self: stretch; padding: var(--p-top, 12px) var(--m-side) 0;
-    display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 0 16px; align-items: center;
-  }
-  h1 { grid-column: 1 / span 4; white-space: nowrap; }
-  .line { grid-column: 1 / -1; grid-row: 2; margin-top: .4em; text-wrap: balance; }
-  .links { display: contents; }
-  .links a { grid-row: 3; min-height: var(--link-h, 36px); }
-  .links a.primary { grid-row: 1; grid-column: 5; min-height: 36px; }
-  /* the machine, and the sky it carries: a sheet of sky as wide as the screen, from far above it down to its foot.
-     Whatever scrolls up goes under that sheet. Over the title the sheet is the sky's top, the colour of the canvas. */
-  .pc { order: 1; z-index: 13; margin-top: var(--p-gap, 8px); }
-  .pc::before {
-    content: ""; left: 50%; bottom: 0; z-index: 0; width: 100vw; height: calc(var(--pc-h) + 100lvh); margin-left: -50vw;
-    background: linear-gradient(to bottom, var(--sky-top) calc(100% - var(--pc-h) - var(--pin)), var(--sky));
-  }
-  /* once something has gone under the sheet it has an edge: the guide's own ink line, and a shadow on what is below */
-  .pc::after {
-    content: ""; left: 50%; bottom: -2px; z-index: 0; width: 100vw; height: 2px; margin-left: -50vw;
-    background: var(--ink); box-shadow: 0 12px 20px -9px rgb(12 34 56 / .4); opacity: 0;
-  }
-  .box.is-under .pc::after { opacity: 1; }
-  .manual { order: 3; z-index: 12; align-self: stretch; flex: 1 0 auto; container-type: normal; box-shadow: var(--edge), var(--cast); }
-  .chapter { --m-top: var(--p-chap, .75em); height: auto; padding-bottom: calc(2.4em + env(safe-area-inset-bottom, 0px)); }
-  .body { flex: none; overflow: visible; }
-  .folio { display: none; }          /* nothing is paged: the chapter is as long as it is */
-  .back { margin-bottom: .25em; }
-  .bar { padding-left: 7%; padding-right: 6%; gap: 5px; font-size: 9.5px; }
-  .view.is-auto .bar::before { left: 7%; right: 6%; }
-  .pager { gap: 4px; }
-}
-@media (max-width: 735.98px) and (prefers-reduced-motion: no-preference) {
-  .pc::after { transition: opacity 160ms linear; }
-}
-/* a screen tall enough to read under the machine: it stays. (A phone on its side scrolls the machine away.) */
-@media (max-width: 735.98px) and (min-height: 520px) {
-  .pc { position: sticky; top: var(--pin); }
-  /* a phone's browser colours its own bars from what is fixed along the screen's edges: sky above, paper below */
-  .tint { display: block; position: fixed; left: 0; right: 0; z-index: 14; height: 4px; pointer-events: none; }
-  .tint-top { top: 0; background-color: var(--sky-top); }
-  .tint-foot { bottom: 0; background-color: var(--paper); }
-}
-/* middle and phone: six disks in two rows of three, tucked under the machine's foot, each row lying on the one before */
-@media (max-width: 1159.98px), (max-height: 659.98px) {
+/* On a tablet the six disks sit under the machine, three across. */
+.rack { display: contents; }
+.flight-layer, .mobile-controls { display: none; }
+@media (min-width: 736px) and (min-height: 320px) and ((max-width: 1159.98px) or (max-height: 659.98px)) {
   .pc { order: 1; }
   .disks { order: 2; width: var(--pc-w); height: calc(var(--v1) + var(--v2e, var(--v2))); }
   .disk {
@@ -471,28 +410,110 @@ h2.two span + span { margin-left: calc((var(--lsb2) - var(--lsb)) * -1em); }   /
   }
   .disk:focus-visible .disk-body { outline-offset: -3px; }
   .label { --band: 3px; --label-top: .2em; }
+  .disk[data-lines="2"] .label-short { display: none; }
 }
 
-/* phone: the rack. With room the disks lie whole, a little clear of the machine and of each other; with less the second
-   row goes under the guide's paper, then the rows close up, then the first row goes under the machine's foot (where it
-   lies at the least: each disk's label still shows its name). A bank of cloud stands behind them, its foot behind the paper. */
-@media (max-width: 735.98px), (max-height: 547.98px) {
-  .disks { height: var(--rack); }
-  .disks::before {
-    content: ""; position: absolute; z-index: 1; left: 50%; top: var(--rg); width: var(--bank-p-w); height: var(--bank-p-h); margin-left: calc(var(--bank-p-w) / -2);
-    background: var(--bank-p) 0 0 / 100% 100% no-repeat; pointer-events: none;
-  }
-  .disk {
-    --y1: clamp(var(--v1), calc(var(--rack) - var(--disk-h) - var(--rg)), calc(var(--disk-h) + 2 * var(--rg)));
-    --y0: clamp(calc(-1 * var(--hide)), calc(var(--rack) - 2 * var(--disk-h) - 2 * var(--rg)), var(--rg));
-    --y: calc((1 - var(--row)) * var(--y0) + var(--row) * var(--y1));
-  }
-  /* what of a disk lies past the rack's end is under the guide's paper */
-  .disk:not(.is-flying) { clip-path: inset(-40px -40px max(-40px, calc(var(--y) + var(--disk-h) - var(--rack))) -40px); }
+/* Landscape windows still use a two-column manual and all six disk positions. */
+@media (min-width: 736px) and (min-height: 320px) and (max-height: 547.98px) {
+  .stage { align-items: center; }
+  .id { display: grid; grid-template-columns: auto 1fr; align-items: center; padding-top: 8px; gap: 4px; }
+  .id h1 { font-size: 33px; }
+  .links { margin-top: 0; gap: 6px; justify-content: end; font-size: 12px; }
+  .links a.primary { padding-inline: 7px; }
+  .line, .id::after { grid-column: 1/-1; grid-row: 2; max-width: none; margin: 0; }
+  .id::after { grid-row: 3; }
+  .disk .label-short { display: none; }
+  .chapter { --m-top: .4em; }
+  .chapter header { display: grid; grid-template-columns: 1fr auto; align-items: end; }
+  .chapter .back { grid-column: 1/-1; margin: 0; justify-self: start; }
+  .chapter .read-notes { margin: 0; padding: .4em .6em; }
+  .chapter .rows { padding-block: .25em; }
+  .chapter .rows .row { padding-block: .2em; }
+  .chapter .highlights strong { font-size: 2em; }
+  .chapter .highlights a { gap: .18em; }
+  .chapter .folio { padding: .25em 0; }
+  .bar { font-size: 9px; }
+  .bar .pager { gap: 2px; }
+  .bar .pager button { min-width: 14px; }
+  .view.has-shot .bar { height: 36px; padding: 0 5% 5px; gap: 3px; }
 }
+@media (min-width: 736px) and (min-height: 320px) and (max-height: 377px) {
+  .stage { zoom: .84; }
+}
+/* Phone: only the disk strip scrolls horizontally. Everything else follows the document. */
+@media (max-width: 735.98px), (max-height: 319.98px) {
+  .box {
+    display: flex; flex-direction: column; align-items: center; height: auto; min-height: 100svh;
+    background: var(--paper); overflow: visible;
+  }
+  .box::after { content: none; }
+  .id, .stage { width: 100%; }
+  .id {
+    padding: 16px var(--m-side) 0; background: var(--sky-top); display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: center;
+  }
+  h1 { grid-column: 1 / -1; grid-row: 1; margin-right: 82px; font-size: min(10vw, 43px); }
+  .line { grid-column: 1 / -1; margin: 8px 0 6px; font-size: clamp(14px,3.8vw,16px); text-wrap: balance; }
+  .links { display: contents; font-size: 14px; }
+  .links a { justify-content: center; min-height: 38px; border: 1px solid var(--ink); text-decoration: none; }
+  .links a.primary { grid-row: 1; grid-column: 3; justify-self: end; }
+  .links a:not(.primary) { grid-row: 3; }
+  .stage {
+    isolation: isolate; display: flex; flex-direction: column; align-items: center; position: relative;
+    padding-bottom: 15px; background: linear-gradient(var(--sky-top), var(--sky-foot));
+  }
+  .stage::before {
+    content: ""; z-index: -1; inset: auto 0 0; height: var(--bank-p-h);
+    background: var(--bank-p) bottom center / max(100%, var(--bank-p-w)) auto no-repeat;
+  }
+  .rack { display: block; position: relative; width: 100%; scroll-margin-top: 8px; }
+  .rack:not(.at-end)::after {
+    content: ""; position: absolute; inset: 0 0 0 auto; width: 29px;
+    background: linear-gradient(90deg, transparent, var(--sky-top)); pointer-events: none; z-index: 15;
+  }
+  .disks {
+    display: flex; align-items: center; gap: 15px; overflow-x: auto; overflow-y: hidden;
+    padding: 19px var(--m-side) 18px; scroll-padding-inline: var(--m-side);
+    scroll-snap-type: x proximity; scrollbar-width: none;
+  }
+  .disks::-webkit-scrollbar { display: none; }
+  .disk, .disk-flight {
+    --disk-w: clamp(84px, 23vw, 98px); --disk-h: var(--disk-w); --disk-pad: 7px;
+    --label: 12px; --label-top: .24em; --band: 4px; --nudge: translateY(-1px);
+  }
+  .disk { position: relative; flex: none; order: var(--k); transform: none; scroll-snap-align: start; }
+  .disk[aria-current="true"] { display: none; }
+  .disk.in-transit .disk-fly { opacity: 0; }
+  .flight-layer { display: block; position: absolute; inset: 0; z-index: 32; overflow: clip; pointer-events: none; }
+  .disk-flight { position: absolute; width: var(--disk-w); height: var(--disk-h); }
+  .disk-flight.is-top { z-index: 1; }
+  .label-short, .label-lines { display: none; }
+  .label-name { white-space: normal; overflow-wrap: anywhere; }
+  .disk.is-nudge .disk-body { animation: none; }
+  .pc { z-index: 1; }
+  .pc.has-focus .ring { display: none; }
+  .js .pager, .js .bar .expand { display: none; }
+  .bar { justify-content: center; padding: 0 6% 3%; font-size: clamp(10px, calc(var(--glass-w) * .043), 12px); }
+  .view.has-shot .cap { white-space: normal; text-align: center; line-height: 1.05; overflow: visible; }
 
-/* in the rack only the head of a label shows: a two-line name leaves no room for its years, so they are not half-shown */
-@media (max-width: 1159.98px), (max-height: 659.98px) { .disk[data-lines="2"] .label-short { display: none; } }
+  .mobile-controls {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px;
+    font: 700 14px/1 var(--sans); z-index: 2;
+  }
+  .mobile-controls button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--paper);
+    border: 1.5px solid; box-shadow: 0 2px var(--ink); min-width: 44px; height: 42px; padding: 0 12px;
+  }
+  .mobile-controls .mobile-expand { background: var(--ink); color: var(--paper); border-color: var(--ink); margin-left: 6px; }
+  .mobile-controls[inert] { opacity: .5; }
+  .mobile-count { font-variant-numeric: tabular-nums; text-align: center; min-width: 3em; }
+  .manual { width: 100%; container-type: normal; border-top: 2px solid; font-size: clamp(15px, 4vw, 17px); }
+  .chapter { height: auto; --m-top: 1.15em; padding-bottom: calc(1.5em + env(safe-area-inset-bottom, 0px)); }
+  .chapter .body { flex: none; overflow: visible; }
+  .back { margin-bottom: .45em; }
+  .back.is-none, .folio { display: none; }
+  .no-js .rack::after { display: none; }
+}
 
 /* ================================================================== the panels' lists
    Every panel: its title, then one or two lists, set as a contents page.
@@ -525,15 +546,88 @@ h2.two span + span { margin-left: calc((var(--lsb2) - var(--lsb)) * -1em); }   /
 .jobs .t { flex: none; }
 .jobs .row:hover .k { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; }
 .jobs .row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.no-js .jobs { display: none; }        /* without scripts every chapter follows this one: nothing to point at */
 
-/* an aside (what the place is) gives way first on a short page; everything else is paged, never dropped.
-   (A wide layout's page is never this short: this is the middle layout, where the name block stands over the panel.) */
-@media (min-width: 736px) and (min-height: 548px) {
-  @container (max-height: 499.98px) { .rows .aside { display: none; } }
-}
 /* phone: the disks are the start panel's second list */
-@media (max-width: 735.98px), (max-height: 547.98px) {
+@media (max-width: 735.98px), (max-height: 319.98px) {
   .jobs { display: none; }
   .body > .rows:first-child { margin-top: .5em; margin-top: round(.5em, 1px); }
+}
+
+/* The opening figures link straight to the work. They always turn as one unit. */
+.highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.highlights li + li { box-shadow: inset 1px 0 var(--rule); }
+.highlights a {
+  display: flex; flex-direction: column; height: 100%; padding-inline: max(6px, .5em); gap: .38em;
+  text-align: center; text-decoration: none; font-size: .88em; line-height: 1.15;
+}
+.highlights strong { font: 400 2.48em/1 var(--display); white-space: nowrap; }
+.highlights .unit { font: 700 .62em/1 var(--sans); }
+.highlights a > span { margin-block: auto; color: var(--quiet); text-wrap: balance; }
+.highlights b { text-decoration: underline; text-underline-offset: .18em; }
+.highlights a:hover b { text-decoration-thickness: 2px; }
+
+.read-notes {
+  margin: .8em 0 .25em; padding: .6em .85em; border: 1px solid var(--ink); font: 700 .96em/1 var(--sans);
+  background: var(--ink); color: var(--paper); display: inline-flex; align-items: center; gap: 1em;
+}
+.read-notes span { font-size: 1.2em; }
+button:not(:disabled) { border-radius: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.read-notes:hover { background: var(--paper); color: var(--ink); }
+.no-js .read-notes { display: none; }
+.no-js .notes { display: block; position: static; width: min(100%, 45rem); max-height: none; }
+.no-js .notes header { display: none; }
+.bar .pager { flex: none; }
+.bar .expand { flex: none; display: grid; place-items: center; width: max(20px,var(--bar)); height: max(18px,calc(var(--bar) - 5px)); background: transparent; border: 1px solid #fff9; padding: 0; }
+.bar .expand:hover { background: #fff3; }
+.bar .expand:focus-visible { outline-color: white; }
+.expand svg, .mobile-controls svg, .lightbox svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; fill: none; }
+.bar .expand svg { width: 65%; height: 80%; }
+.cap { margin-right: auto; }
+.shot[data-shot^="guytown"] img { filter: brightness(1.5); }
+@media (min-width: 736px) and (min-height: 320px) {
+  .cap { white-space: normal; line-height: 1.06; overflow: visible; }
+  .bar { padding: 0 6% calc(var(--glass-h) * .035); gap: 6px; }
+  .pager { gap: 4px; }
+  .pager button { min-width: 20px; min-height: 18px; }
+  .view.has-shot { --bar-h: max(32px,calc(var(--glass-h) * .096)); }
+  .t-figs { line-height: 1; }
+  .manual { overflow-wrap: anywhere; }
+  .chapter:not(.intro) .rows .row { padding-block: .32em; }
+}
+@media (max-width: 735.98px), (max-height: 319.98px) {
+  .cap { margin-right: 0; }
+  .view.has-shot { --bar-h: 31px; }
+  .read-notes { min-height: 44px; margin-bottom: .5em; }
+  .highlights { padding-block: 1em; }
+}
+
+/* Native modal focus and Escape handling. Only the open dialog can scroll. */
+html:has(dialog[open]) { overflow: hidden; }
+dialog { margin: auto; padding: 0; border: 0; color: var(--ink); background: var(--paper); overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(9 19 26 / .78); }
+dialog header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; color: var(--lit); background: var(--ink); font: 700 16px/1.1 var(--sans); }
+dialog button { display: flex; justify-content: center; align-items: center; gap: 10px; font: 700 15px/1 var(--sans); height: 44px; min-width: 44px; border: 1px solid #fff8; padding-inline: 14px; background: none; }
+dialog button:focus-visible { outline-color: white; }
+dialog button:hover { background: #fff2; }
+.close span { font-size: 22px; }
+.notes { width: min(42rem, 94vw); max-width: none; max-height: 88dvh; border: 2px solid var(--ink); box-shadow: 6px 6px var(--ink); }
+.paper { padding: clamp(20px, 4vw, 44px); font: 400 17px/1.52 var(--sans); }
+.paper h2 { font-size: clamp(32px, 6vw, 50px); padding-bottom: .36em; border-bottom: 2px solid; }
+.paper h3 { margin: 1.15em 0 .28em; font: 700 1.13em/1.25 var(--sans); }
+.paper p { text-wrap: pretty; }
+.lightbox { width: 100%; height: 100dvh; max-width: none; max-height: none; background: var(--tube); color: var(--lit); }
+.lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.lightbox header { gap: 10px; padding-top: max(10px, env(safe-area-inset-top)); }
+.media { display: grid; place-items: center; min-height: 0; min-width: 0; grid-template: 100% / 100%; touch-action: pan-y pinch-zoom; }
+.gallery-title { margin-right: auto; }
+.media img { cursor: zoom-in; }
+.media.zoomed { display: flex; align-items: flex-start; overflow: auto; touch-action: auto; }
+.media.zoomed img { flex: none; margin: auto; width: var(--zoom-width); height: auto; cursor: zoom-out; max-width: none; }
+.face:focus-visible { outline: 2px solid var(--lit); outline-offset: -10px; }
+.media > * { width: 100%; height: 100%; object-fit: contain; }
+.lightbox footer { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 3vw, 36px); padding: 14px 12px max(14px, env(safe-area-inset-bottom)); font: 500 16px/1.25 var(--sans); text-align: center; }
+.gallery-count { margin-left: .75em; font-variant-numeric: tabular-nums; color: var(--putty); }
+@media (max-width: 400px) {
+  .lightbox header { padding-inline: 10px; gap: 6px; }
+  .lightbox header button { padding-inline: 9px; }
 }
